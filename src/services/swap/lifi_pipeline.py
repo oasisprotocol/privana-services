@@ -38,8 +38,9 @@ from src.clients.evm_batcher import (
 from src.clients.lifi import LIFI_DEFAULT_SLIPPAGE_BPS, get_lifi_client
 from src.clients.privana import (
     DEPOSIT_CREDITED,
-    check_deposit,
     deposit_address,
+    find_deposits,
+    get_deposit_status,
     get_swap_lp_privana_client,
 )
 from src.clients.sapphire import DEFAULT_GAS_LIMIT
@@ -58,6 +59,7 @@ from src.services.swap.stage import (
     input_transfer_call,
     note,
     owner,
+    record,
     still_at,
     swaps_at,
     waited,
@@ -368,7 +370,7 @@ async def _settle_bridge(swap: dict) -> None:
 async def _deposit(swap: dict) -> None:
     amount = int(swap["to_amount_received"])
     if swap["step"] == SwapStep.DEPOSIT_CREDITING.value:
-        await _check_credited(swap, DEPOSIT, amount, SwapStep.CREDIT_SENT)
+        await _check_credited(swap, swap["to_token_id"], amount, SwapStep.CREDIT_SENT)
         return
     tx = find_evm_tx(owner(swap["id"], DEPOSIT))
     if tx is None:
@@ -409,7 +411,7 @@ def _start_refund(swap: dict, reason: str, step: SwapStep) -> None:
 async def _refund(swap: dict) -> None:
     amount = int(swap["from_amount"])
     if swap["step"] == SwapStep.REFUND_CREDITING.value:
-        await _check_credited(swap, REFUND, amount, SwapStep.REFUND_PAYOUT)
+        await _check_credited(swap, swap["from_token_id"], amount, SwapStep.REFUND_PAYOUT)
         return
     if swap["step"] == SwapStep.REFUND_PAYOUT.value:
         _settle_refund_payout(swap, amount)
@@ -459,19 +461,53 @@ def _settle_deposit(swap: dict, tx: dict, crediting: SwapStep) -> None:
         fail(swap, SwapStep.PARKED, f"deposit tx {tx['status']}: {sanitize_error(tx['error'] or tx['tx_hash'])}")
 
 
-async def _check_credited(swap: dict, kind: str, amount: int, then: SwapStep) -> None:
-    """One deposit check per round."""
-    tx = find_evm_tx(owner(swap["id"], kind))
+async def _check_credited(swap: dict, token_id: str, amount: int, then: SwapStep) -> None:
+    """One deposit check per round. Accounting finds the LP's deposits by
+    itself and names each by an id, so the swap first takes the id of its
+    deposit and from then on checks that id's status."""
+    detail = f"no deposit of {amount} found yet"
+    credited = False
     try:
-        status = (await check_deposit(await get_swap_lp_privana_client(), tx["chain_id"], tx["tx_hash"], amount)).status
+        client = await get_swap_lp_privana_client()
+        deposit_id = swap["deposit_id"] or await _take_deposit(swap, client, token_id, amount)
+        if deposit_id is not None:
+            # Refused until the deposit is final on its chain.
+            check = await get_deposit_status(client, deposit_id)
+            credited = check.status == DEPOSIT_CREDITED
+            detail = _deposit_detail(check)
     except (AccountingApiError, NetworkError) as exc:
-        # Refused until the deposit is final on its chain.
-        status = f"not accepted: {scrub_urls(str(exc))}"
-        logger.warning("lifi swap %s deposit %s %s", swap["id"], tx["tx_hash"], status)
-    if status == DEPOSIT_CREDITED:
+        detail = f"not accepted: {scrub_urls(str(exc))}"
+        logger.warning("lifi swap %s deposit %s %s", swap["id"], swap["deposit_tx_hash"], detail)
+    if credited:
         advance(swap, then)
     elif waited(swap, CREDITING_WAIT_SEC):
-        fail(swap, SwapStep.PARKED, f"deposit {tx['tx_hash']} not credited after {CREDITING_WAIT_SEC} s: {status}")
+        fail(swap, SwapStep.PARKED,
+             f"deposit {swap['deposit_tx_hash']} not credited after {CREDITING_WAIT_SEC} s: {detail}")
+
+
+async def _take_deposit(swap: dict, client: Any, token_id: str, amount: int) -> Optional[str]:
+    """Save the id of the LP's deposit of `amount` that no other swap has
+    taken. A deposit carries no tx, so the amount is what ties it to the swap:
+    deposits of one amount are interchangeable, and each swap takes one."""
+    deposits = await find_deposits(client, token_id)
+    # Nothing awaits from here to the write, so no other swap takes the same
+    # deposit between the read of what is taken and the save.
+    taken = {row["deposit_id"] for row in get_db().execute("SELECT deposit_id FROM swaps WHERE deposit_id IS NOT NULL")}
+    for deposit in deposits:
+        if deposit.deposit_id is None or deposit.deposit_id in taken or deposit.status == "none":
+            continue
+        if deposit.amount is not None and int(deposit.amount) == amount:
+            return deposit.deposit_id if record(swap, deposit_id=deposit.deposit_id) else None
+    return None
+
+
+def _deposit_detail(check: Any) -> str:
+    detail = check.status
+    if check.finality is not None:
+        detail += f" ({check.finality.confirmations}/{check.finality.required} confirmations)"
+    if check.detail:
+        detail += f": {check.detail}"
+    return detail
 
 
 def _retry_for_gas(swap: dict, *txs: Optional[dict]) -> bool:

@@ -120,6 +120,17 @@ def finish(swap: dict, status: SwapStatus, **fields) -> bool:
     return True
 
 
+def record(swap: dict, **fields) -> bool:
+    """Save `fields` without moving the swap, keeping `updated_at`, which its
+    deadlines count from. Written only while the swap is still where `swap`
+    was read. Returns whether it wrote."""
+    assignments = ", ".join(f"{key} = ?" for key in fields)
+    return bool(db_write(
+        get_db(), f"UPDATE swaps SET {assignments} WHERE id = ? AND status = ? AND step IS ?",
+        (*fields.values(), swap["id"], swap["status"], swap["step"]),
+    ).rowcount)
+
+
 def note(swap: dict, reason: str) -> bool:
     """Record why the swap waits where it is, keeping `updated_at`, which its
     deadlines count from. Returns whether the reason is new."""

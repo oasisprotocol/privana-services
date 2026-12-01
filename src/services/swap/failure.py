@@ -22,7 +22,7 @@ NEEDS_SUPPORT = "needs_support"
 _STATE_FIELDS = (
     "status", "venue", "step", "quote_id", "user_address", "from_token_id", "to_token_id",
     "from_amount", "to_amount_estimate", "to_amount_actual", "swap_tx_hash",
-    "lifi_tx_hash", "deposit_tx_hash", "withdrawal_index", "error",
+    "lifi_tx_hash", "deposit_tx_hash", "deposit_id", "withdrawal_index", "error",
 )
 # Provider URLs can carry an API key in their path or query; the host is enough to trace.
 _URL = re.compile(r"(https?://[^/\s?#]+)[^\s\"']*")

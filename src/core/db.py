@@ -165,6 +165,10 @@ MIGRATIONS = [
     # The owner of the withdrawal a LiFi swap's input goes out in: one
     # withdrawal carries the inputs of every swap of a token waiting for one.
     "ALTER TABLE swaps ADD COLUMN withdraw_batch_id TEXT;",
+    # The Privana deposit a LiFi swap's deposit (or refund redeposit) tx made.
+    # Accounting finds a deposit by itself and names it only by this id, which
+    # the swap takes from the LP's deposits before it can check the id's status.
+    "ALTER TABLE swaps ADD COLUMN deposit_id TEXT;",
     # Txs queued for the EVM batcher of an account. `attempts` lists every
     # signed version as `nonce:hash`, space-separated, each saved before its
     # broadcast: a later round finds a mined one before signing again. `nonce`

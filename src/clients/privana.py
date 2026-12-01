@@ -5,7 +5,7 @@ from typing import Optional
 
 from eth_account import Account
 from eth_account.messages import encode_defunct
-from privana import DepositAddressRequest, DepositCheckRequest, PrivanaClient
+from privana import DepositAddressRequest, DepositCheckRequest, DepositCheckResponse, PrivanaClient
 
 from src.core.config import load_settings
 
@@ -140,10 +140,16 @@ async def deposit_address(client: PrivanaClient) -> str:
     return (await client.get_deposit_address(DepositAddressRequest(chain_type="evm"))).deposit_address
 
 
-async def check_deposit(client: PrivanaClient, chain_id: int, tx_hash: str, amount: int):
-    """Report a deposit to Accounting, which has no deposit watcher. Reports
-    are idempotent, and refused until the deposit is final on its chain."""
-    return await client.check_deposit(DepositCheckRequest(chain_id=chain_id, tx_hash=tx_hash, amount=amount))
+async def find_deposits(client: PrivanaClient, token_id: str) -> list[DepositCheckResponse]:
+    """The deposits of `token_id` to `client`'s account that Accounting has
+    found by itself, credited or not. A deposit is not reported with its tx:
+    it comes back with an id, and the id is how its status is checked."""
+    return await client.check_deposit(DepositCheckRequest(token_id=token_id))
+
+
+async def get_deposit_status(client: PrivanaClient, deposit_id: str) -> DepositCheckResponse:
+    """Where one deposit found by `find_deposits` stands."""
+    return await client.get_deposit_status(deposit_id)
 
 
 __all__ = [

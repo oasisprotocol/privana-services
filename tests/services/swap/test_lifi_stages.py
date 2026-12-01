@@ -3,6 +3,7 @@
 import asyncio
 import threading
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -547,6 +548,68 @@ async def test_a_credit_unconfirmed_for_a_while_is_never_signed_again(world):
     assert [(to, nonce) for signer, to, nonce in world.ledger.landed if signer == lp(world)] == [
         (USER.address.lower(), 0), (USERS[1].address.lower(), 1)]
     assert world.paid(USER) == [(WETH, NET)]
+
+
+async def test_a_swap_takes_the_id_of_its_deposit_and_checks_that_id(world):
+    swap_id = await world.schedule("lifi")
+
+    swap = await world.until(swap_id, "completed")
+
+    # Accounting was asked for the output token's deposits once, and the swap
+    # checked the id it took from them.
+    assert swap["deposit_id"] == f"dep-{swap['deposit_tx_hash']}"
+    assert [request.token_id for request in world.api.checks] == [WETH]
+    assert set(world.api.status_checks) == {swap["deposit_id"]}
+    assert world.paid(USER) == [(WETH, NET)]
+
+
+async def test_swaps_of_one_amount_each_take_a_deposit_of_their_own(world):
+    first = await world.schedule("lifi")
+    second = await world.schedule("lifi", user=USERS[1])
+
+    await world.until(first, "completed")
+    await world.until(second, "completed")
+
+    ids = {world.swap(first)["deposit_id"], world.swap(second)["deposit_id"]}
+    assert len(ids) == 2 and ids == world.api.credited
+    assert world.paid(USER) == [(WETH, NET)]
+    assert world.paid(USERS[1]) == [(WETH, NET)]
+
+
+async def test_a_swap_waits_while_accounting_has_no_deposit_of_its_amount(world):
+    found = world.api._deposits
+    stray = SimpleNamespace(deposit_id="dep-stray", amount=str(AMOUNT), token_id=WETH, status="credited",
+                            detail=None, finality=None)
+    world.api._deposits = lambda token_id: [stray]
+    swap_id = await world.schedule("lifi")
+    await world.until(swap_id, "deposit:crediting")
+
+    await world.run(3)
+
+    swap = world.swap(swap_id)
+    assert (swap["step"], swap["deposit_id"]) == ("deposit:crediting", None)
+    assert world.api.status_checks == []
+
+    world.api._deposits = found
+    await world.until(swap_id, "completed")
+    assert world.swap(swap_id)["deposit_id"].startswith("dep-0x")
+
+
+async def test_taking_a_deposit_does_not_restart_the_crediting_deadline(world):
+    world.api.credits = False
+    swap_id = await world.schedule("lifi")
+    await world.until(swap_id, "deposit:crediting")
+    world.age(swap_id, lifi_pipeline.CREDITING_WAIT_SEC - 60)
+    await world.run()
+    assert world.swap(swap_id)["deposit_id"] is not None
+    assert world.swap(swap_id)["step"] == "deposit:crediting"
+
+    world.age(swap_id, 60)
+    await world.run()
+
+    swap = world.swap(swap_id)
+    assert (swap["status"], swap["step"]) == ("failed", "parked")
+    assert "not credited after" in swap["error"] and "pending" in swap["error"]
 
 
 @pytest.mark.parametrize("step,deadline,setup", [

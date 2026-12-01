@@ -5,7 +5,7 @@ from typing import Optional
 
 from eth_account import Account
 from eth_account.messages import encode_defunct
-from privana import DepositAddressRequest, DepositCheckRequest, PrivanaClient
+from privana import DepositAddressRequest, PrivanaClient
 
 from src.core.config import load_settings
 
@@ -138,12 +138,6 @@ async def _siwe_login(
 async def deposit_address(client: PrivanaClient) -> str:
     """Where a transfer on an EVM chain credits `client`'s account."""
     return (await client.get_deposit_address(DepositAddressRequest(chain_type="evm"))).deposit_address
-
-
-async def check_deposit(client: PrivanaClient, chain_id: int, tx_hash: str, amount: int):
-    """Report a deposit to Accounting, which has no deposit watcher. Reports
-    are idempotent, and refused until the deposit is final on its chain."""
-    return await client.check_deposit(DepositCheckRequest(chain_id=chain_id, tx_hash=tx_hash, amount=amount))
 
 
 __all__ = [

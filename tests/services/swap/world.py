@@ -211,8 +211,8 @@ class Lifi:
 
 class PrivanaApi(FakeApi):
     """The Privana API as the LP's client: its withdrawals reach the LP's
-    wallet at once unless `relay_paused`, and a deposit is credited once its
-    tx is mined."""
+    wallet at once unless `relay_paused`, and a deposit is found and credited
+    once its tx is mined."""
 
     def __init__(self, world: "World") -> None:
         super().__init__(world.ledger, world.lp_address.lower())
@@ -220,6 +220,8 @@ class PrivanaApi(FakeApi):
         self.relay_paused = False
         self.credits = True
         self.credited: set[str] = set()
+        self.checks: list = []
+        self.status_checks: list[str] = []
 
     async def request_withdrawal(self, request):
         before = self.contracts.withdrawal_nonces[self.signer]
@@ -233,20 +235,48 @@ class PrivanaApi(FakeApi):
     async def get_deposit_address(self, request=None):
         return SimpleNamespace(deposit_address=DEPOSIT_ADDRESS)
 
+    def _deposits(self, token_id: str) -> list[SimpleNamespace]:
+        """What Accounting has found of `token_id`: each mined transfer of the
+        token to the deposit address, which no one reported. It is credited
+        once, and only while `credits`."""
+        info = TOKENS[token_id]
+        chain = self.world.chains[info.chain_id]
+        found = []
+        for raw in chain.sent:
+            tx_hash = hash_of(raw)
+            receipt = chain.receipts.get(tx_hash)
+            if receipt is None or Web3.to_checksum_address(decode(raw)["to"]).lower() != info.token_address.lower():
+                continue
+            function, args = _ERC20.decode_function_input(Web3.to_hex(decode(raw)["data"]))
+            if function.fn_name != "transfer" or args["to"].lower() != DEPOSIT_ADDRESS.lower():
+                continue
+            credited = self.credits and receipt["status"] == 1
+            found.append(SimpleNamespace(
+                deposit_id=f"dep-{tx_hash}", amount=str(args["amount"]), token_id=token_id,
+                status="credited" if credited else "pending", detail=None, finality=None))
+        return found
+
+    def _credit_once(self, deposit) -> None:
+        if deposit.status == "credited" and deposit.deposit_id not in self.credited:
+            self.credited.add(deposit.deposit_id)
+            self.contracts.balances[(self.signer, deposit.token_id)] += int(deposit.amount)
+
     async def check_deposit(self, request):
-        chain = self.world.chains[request.chain_id]
-        receipt = chain.receipts.get(request.tx_hash)
-        raw = next(r for r in chain.sent if hash_of(r) == request.tx_hash)
-        _, transfer = _ERC20.decode_function_input(Web3.to_hex(decode(raw)["data"]))
-        # Only a transfer of the reported amount to the deposit address is credited.
-        to_us = (transfer["to"].lower(), transfer["amount"]) == (DEPOSIT_ADDRESS.lower(), request.amount)
-        credited = self.credits and receipt is not None and receipt["status"] == 1 and to_us
-        if credited and request.tx_hash not in self.credited:
-            self.credited.add(request.tx_hash)
-            token = next(t for t, info in TOKENS.items() if info.chain_id == request.chain_id
-                         and info.token_address.lower() == Web3.to_checksum_address(decode(raw)["to"]).lower())
-            self.contracts.balances[(self.signer, token)] += request.amount
-        return SimpleNamespace(status="credited" if credited else "pending", detail=None)
+        self.checks.append(request)
+        deposits = self._deposits(request.token_id)
+        for deposit in deposits:
+            self._credit_once(deposit)
+        return deposits
+
+    async def get_deposit_status(self, deposit_id):
+        self.status_checks.append(deposit_id)
+        for token_id in TOKENS:
+            for deposit in self._deposits(token_id):
+                if deposit.deposit_id == deposit_id:
+                    self._credit_once(deposit)
+                    return deposit
+        return SimpleNamespace(deposit_id=deposit_id, amount=None, token_id=None, status="none",
+                               detail=None, finality=None)
 
 
 class World:

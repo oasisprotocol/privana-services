@@ -1366,7 +1366,7 @@ wheels = [
 
 [[package]]
 name = "oasis-privana"
-version = "0.4.0"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "eth-account" },
@@ -1374,9 +1374,9 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/a9/ee96bc542822ba27ea29083e8c69c18fbc094b24dba9a08cc21918d29819/oasis_privana-0.4.0.tar.gz", hash = "sha256:0c6733382edcbfbd0999a15b414257ecc73e9913ec448f089a5e0f2d07e31f0f", size = 111412, upload-time = "2026-09-17T07:24:56.12Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/fb/4a3c5afc19b9e119467e3cf3e13b6051a3f0032f22220ad1330b37241731/oasis_privana-0.6.0.tar.gz", hash = "sha256:d936dd6709f49fab8648ebb189b0b412d3359d340922f42ea6ed236ea4f581c3", size = 114218, upload-time = "2026-12-10T16:01:03.556Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/13/e6/b3309c400f5ebab46cd35f5e3804fa50b2235eaafcadc69f461b175838b4/oasis_privana-0.4.0-py3-none-any.whl", hash = "sha256:eafb96656ae2e202e38b013ab90f71cb689e90fae61cc97cf550a01f2de61156", size = 28933, upload-time = "2026-09-17T07:24:54.898Z" },
+    { url = "https://files.pythonhosted.org/packages/99/85/10a63f4badf22a403f104bd1988f5346eb82ecceb39ecac8521b6c9b4eb4/oasis_privana-0.6.0-py3-none-any.whl", hash = "sha256:79648bf7c2a49e7607d15711f0a9410601c177460be1d99c16f3c047e717fb32", size = 30519, upload-time = "2026-12-10T16:01:02.609Z" },
 ]
 
 [[package]]
@@ -1472,7 +1472,7 @@ requires-dist = [
     { name = "eth-account", specifier = ">=0.13,<0.14" },
     { name = "fastapi", specifier = ">=0.165,<0.167" },
     { name = "httpx", specifier = ">=0.28,<0.30" },
-    { name = "oasis-privana", specifier = ">=0.4.0,<0.5" },
+    { name = "oasis-privana", specifier = ">=0.6.0,<0.7" },
     { name = "oasis-sapphire-py", specifier = ">=0.4.2,<0.5" },
     { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "python-dotenv", specifier = ">=1.0,<2" },

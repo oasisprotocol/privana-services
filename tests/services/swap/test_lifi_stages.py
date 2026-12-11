@@ -549,6 +549,67 @@ async def test_a_credit_unconfirmed_for_a_while_is_never_signed_again(world):
     assert world.paid(USER) == [(WETH, NET)]
 
 
+async def test_a_swap_follows_its_deposit_by_the_hash_of_its_deposit_tx(world):
+    swap_id = await world.schedule("lifi")
+
+    swap = await world.until(swap_id, "completed")
+
+    # The first ask finds no sweep and starts one for the output token; every
+    # later one is by the swap's own deposit tx.
+    assert world.api.status_checks[0] == swap["deposit_tx_hash"]
+    assert set(world.api.status_checks) == {swap["deposit_tx_hash"]}
+    assert [request.token_id for request in world.api.checks] == [WETH]
+    assert world.paid(USER) == [(WETH, NET)]
+
+
+async def test_swaps_whose_deposits_one_sweep_carries_are_each_credited(world):
+    world.api.credits = False
+    first = await world.schedule("lifi")
+    second = await world.schedule("lifi", user=USERS[1])
+    await world.until(first, "deposit:crediting")
+    await world.until(second, "deposit:crediting")
+
+    await world.run(2)
+
+    # One sweep, for both transfers: the second swap's check found it in flight.
+    assert len(world.api.sweeps) == 1
+    assert world.api.sweeps[0].amount == 2 * 60_000
+    world.api.credits = True
+    await world.until(first, "completed")
+    await world.until(second, "completed")
+    assert world.paid(USER) == [(WETH, NET)]
+    assert world.paid(USERS[1]) == [(WETH, NET)]
+
+
+async def test_a_swap_waits_while_accounting_has_not_swept_its_deposit(world):
+    world.api.check_deposit = AsyncMock(return_value=[])
+    swap_id = await world.schedule("lifi")
+    await world.until(swap_id, "deposit:crediting")
+
+    await world.run(3)
+
+    assert world.swap(swap_id)["step"] == "deposit:crediting"
+    assert world.api.sweeps == []
+
+    world.age(swap_id, lifi_pipeline.CREDITING_WAIT_SEC)
+    await world.run()
+    swap = world.swap(swap_id)
+    assert (swap["status"], swap["step"]) == ("failed", "parked")
+    assert "not swept yet" in swap["error"]
+
+
+async def test_a_refused_status_check_is_not_taken_for_an_unswept_deposit(world):
+    world.api.get_deposit_status = AsyncMock(side_effect=AccountingApiError("API request failed: 500", 500, "boom"))
+    swap_id = await world.schedule("lifi")
+    await world.until(swap_id, "deposit:crediting")
+
+    await world.run(3)
+
+    # Only a 404 starts a sweep.
+    assert world.api.checks == []
+    assert world.swap(swap_id)["step"] == "deposit:crediting"
+
+
 @pytest.mark.parametrize("step,deadline,setup", [
     ("input:sent", 7200, "sapphire stopped"),
     ("withdraw:sent", 7200, "api unanswered"),

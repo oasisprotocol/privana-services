@@ -17,6 +17,7 @@ from typing import Any, Optional
 import httpx
 from eth_abi import decode
 from hexbytes import HexBytes
+from privana import DepositCheckRequest
 from privana.client.errors import AccountingApiError, NetworkError
 from web3 import Web3
 
@@ -38,7 +39,6 @@ from src.clients.evm_batcher import (
 from src.clients.lifi import LIFI_DEFAULT_SLIPPAGE_BPS, get_lifi_client
 from src.clients.privana import (
     DEPOSIT_CREDITED,
-    check_deposit,
     deposit_address,
     get_swap_lp_privana_client,
 )
@@ -368,7 +368,7 @@ async def _settle_bridge(swap: dict) -> None:
 async def _deposit(swap: dict) -> None:
     amount = int(swap["to_amount_received"])
     if swap["step"] == SwapStep.DEPOSIT_CREDITING.value:
-        await _check_credited(swap, DEPOSIT, amount, SwapStep.CREDIT_SENT)
+        await _check_credited(swap, swap["to_token_id"], SwapStep.CREDIT_SENT)
         return
     tx = find_evm_tx(owner(swap["id"], DEPOSIT))
     if tx is None:
@@ -409,7 +409,7 @@ def _start_refund(swap: dict, reason: str, step: SwapStep) -> None:
 async def _refund(swap: dict) -> None:
     amount = int(swap["from_amount"])
     if swap["step"] == SwapStep.REFUND_CREDITING.value:
-        await _check_credited(swap, REFUND, amount, SwapStep.REFUND_PAYOUT)
+        await _check_credited(swap, swap["from_token_id"], SwapStep.REFUND_PAYOUT)
         return
     if swap["step"] == SwapStep.REFUND_PAYOUT.value:
         _settle_refund_payout(swap, amount)
@@ -459,19 +459,29 @@ def _settle_deposit(swap: dict, tx: dict, crediting: SwapStep) -> None:
         fail(swap, SwapStep.PARKED, f"deposit tx {tx['status']}: {sanitize_error(tx['error'] or tx['tx_hash'])}")
 
 
-async def _check_credited(swap: dict, kind: str, amount: int, then: SwapStep) -> None:
-    """One deposit check per round."""
-    tx = find_evm_tx(owner(swap["id"], kind))
+async def _check_credited(swap: dict, token_id: str, then: SwapStep) -> None:
+    """One deposit check per round per token."""
+    detail = "not swept yet"
     try:
-        status = (await check_deposit(await get_swap_lp_privana_client(), tx["chain_id"], tx["tx_hash"], amount)).status
+        client = await get_swap_lp_privana_client()
+        try:
+            check = await client.get_deposit_status(swap["deposit_tx_hash"])
+        except AccountingApiError as exc:
+            if exc.status_code != 404:
+                raise
+            # No sweep has the transfer: start one for the transfers that are final.
+            await client.check_deposit(DepositCheckRequest(token_id=token_id))
+        else:
+            if check.status == DEPOSIT_CREDITED:
+                advance(swap, then)
+                return
+            detail = f"{check.status}: {check.detail}" if check.detail else check.status
     except (AccountingApiError, NetworkError) as exc:
-        # Refused until the deposit is final on its chain.
-        status = f"not accepted: {scrub_urls(str(exc))}"
-        logger.warning("lifi swap %s deposit %s %s", swap["id"], tx["tx_hash"], status)
-    if status == DEPOSIT_CREDITED:
-        advance(swap, then)
-    elif waited(swap, CREDITING_WAIT_SEC):
-        fail(swap, SwapStep.PARKED, f"deposit {tx['tx_hash']} not credited after {CREDITING_WAIT_SEC} s: {status}")
+        detail = f"not accepted: {scrub_urls(str(exc))}"
+        logger.warning("lifi swap %s deposit %s %s", swap["id"], swap["deposit_tx_hash"], detail)
+    if waited(swap, CREDITING_WAIT_SEC):
+        fail(swap, SwapStep.PARKED,
+             f"deposit {swap['deposit_tx_hash']} not credited after {CREDITING_WAIT_SEC} s: {detail}")
 
 
 def _retry_for_gas(swap: dict, *txs: Optional[dict]) -> bool:

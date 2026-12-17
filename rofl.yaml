@@ -1,5 +1,5 @@
 name: privana-services
-version: 0.1.29
+version: 0.1.30
 tee: tdx
 kind: container
 resources:
@@ -44,7 +44,7 @@ deployments:
     app_id: rofl1qpvd3ssvc2pya3gv07uunwrq9u59v4mwyg9qjuz3
     network: mainnet
     paratime: sapphire
-    admin: privana_mainnet_bootstrap
+    admin: 0xd1CBc91AB86c43F975a18126Cc6ad77cf1f22B8a
     oci_repository: rofl.sh/122faf04-3137-479b-8484-22e42503c845:1787841446
     artifacts:
       container:
@@ -92,7 +92,7 @@ deployments:
     app_id: rofl1qr38yckt9s7rzuadyzg0mu04jtctusftcy6t7rpy
     network: testnet
     paratime: sapphire
-    admin: ptrus_testnet
+    admin: oasis1qzql9cw9ly746jren7j66jscd36h5c3mfq6d6mct
     oci_repository: rofl.sh/f137525c-25e9-44ef-b0e0-531ec3c6585c:1779377054
     artifacts:
       container:
@@ -110,7 +110,9 @@ deployments:
         - id: cwyuwkTxRJd314ce84p4g2utao9Sug/up1aDUi+VtLcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
         - id: sxgE9XxlAFRnTxNzr2wE1VJjNndx9rMz75Hnrm7WH2QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
       endorsements:
-        - provider_instance_admin: oasis1qzql9cw9ly746jren7j66jscd36h5c3mfq6d6mct
+        - and:
+          - provider_instance_admin: oasis1qzql9cw9ly746jren7j66jscd36h5c3mfq6d6mct
+          - provider_instance_creator: oasis1qzphz8cxvg5s36cls6x6y8asjtkqv8y8gg7235el
       fees: endorsing_node
       max_expiration: 3
     secrets:

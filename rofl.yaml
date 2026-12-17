@@ -1,5 +1,5 @@
 name: privana-services
-version: 0.1.30
+version: 0.1.31
 tee: tdx
 kind: container
 resources:
@@ -15,7 +15,7 @@ artifacts:
   kernel: https://github.com/oasisprotocol/oasis-boot/releases/download/v0.7.0/stage1.bin#0658d197ddbac905c07c1e90b47b51efef54c72d27ba5589bb05ae59446fa6cc
   stage2: https://github.com/oasisprotocol/oasis-boot/releases/download/v0.7.0/stage2-podman.tar.bz2#e102a39395363cf178f9e5c2cc2f4d78623dba955647a6073c9298bf09c9c1ff
   container:
-    runtime: https://github.com/oasisprotocol/oasis-sdk/releases/download/rofl-containers%2Fv0.11.0/rofl-containers#e39dd80f6ec02e2b579a12571cd7b5e460a29b6b119377c1e529e8e909a8db72
+    runtime: https://github.com/oasisprotocol/oasis-sdk/releases/download/rofl-containers%2Fv0.12.0/rofl-containers#719c6d002eab8d3448567894092ce5d55a2fcab307f8065559a6c21a316c305f
 deployments:
   localnet:
     app_id: rofl1qp0lpqlwfswpj5r3ugjwd0yjukyxerd0mv75erqr
@@ -117,25 +117,25 @@ deployments:
       max_expiration: 3
     secrets:
       - name: LIQUIDITY_PROVIDER_SECRET_KEY
-        value: pGJwa1gg0oioz3lJ4b2gZggTyz2CHOIYOC033vtrEeYvTH8WxglkbmFtZVgtnXkqv1dbSbqqGgvYYCaJi/Ztc5IldrfVvenrT9pfj5omQ+IzzX696VqKwPjMZW5vbmNlT2wYHnCw4+SSxLEn9ka3aGV2YWx1ZVhSBmbvVHjrtkSNgkD2j8f+SefStpMjTL/bYoJAFq/rXt0e6PO/lu0MUl3zobP0yypTLa9EH3WIMgF5Gi1y5hkCLQjFQE9FQzsJ76+3WUTerqksmw==
+        value: pGJwa1ggVafh8VwI2I2+8u7FVA6bOWr+K0pyias1CVoy8u18jwBkbmFtZVgt+Io6a7eZL+iFmGNka/uS48gZDeavSPstMJhPWcDQPqEZZtJO65XokSBYZ426ZW5vbmNlT4H/a4pAJhu9/HgxYFh4bmV2YWx1ZVhS4bDBxHXAWXpTZH7vvIzK/1T6VjHm1mOoutOTyqBq16Jk8GoGA9S6Ik/7eQ03VtYU/7Fd5jtJaoVVML+h8SGu1RyKbv6XogCUNIX7l/skwiV4xQ==
       - name: LIFI_API_KEY
-        value: pGJwa1gg19GElKktqXdV+2jxcFqkXLPWxWKCRuCrQaBGlSfLiiRkbmFtZVgcO8wNVSOfY8XIZHulRimZRqMMgGiJegg++G/sVWVub25jZU/A5kavtfzht3z0rNsPYgxldmFsdWVYWRkTeI/ZQWlYzLTOavAp9wDTG4Db/wQmISjBMFeaIb+ieKI1gCwksfEoVsqQwaZLl8W20bHRiCcrNF2npIaE/31AetC75r8/j1y1V5shKI2u+XFQfhxOPfc4
+        value: pGJwa1ggl1Du+zuy5NqHasr4J8Rx48x4zbevEnSX6OGTWHrXEn9kbmFtZVgciAnOHYnBPo48c0U5MZfyIHDBE8rXPajyU2R9MGVub25jZU/QV6fEoXAt4SQC3dB0FiFldmFsdWVYWYMqYupezVXDsOEbXmGdezszpBNTbhK9bBYMbflg8FvnbQmwv2MiuBvMQCrT2pqXj+tK/eiWtXUJFid49VNcP+bxyv+ceTGtxmhSLMGkN/aBNMpQ2Ykxo/zV
       - name: EARN_POOL_SECRET_KEY
-        value: pGJwa1ggeJkbdlRnJEsg+/HXAY1q1G3XRK2RH/5qpnnvYXsSawtkbmFtZVgk0CE/nbmNLkVsuyMJhvA7TdZaCEBPHpgzcpAShovoy/aqdcK7ZW5vbmNlT0BhhoXsHXxX0NgQSDAd+WV2YWx1ZVhS5ow9N55QpsyLYG8xhJcBsWCrUQKIMv6jfzGS2dky0ZQnCi+IKWrL/mC1C4LaoX06xRHfzo9wXQyG8tYogXs90HJa/KfynZpVtbVTuSDbdkex7A==
+        value: pGJwa1ggGblLTzaU5mdzXeblTUUYgRf2/kdeQXlB5xliuSKgojRkbmFtZVgk3j75rblDwOoyphB955ZLFMqhWcx6FdvE+EqCaUOxlebqcF35ZW5vbmNlT85s3AbgktGEzSZZ7sXrdmV2YWx1ZVhSkP+X+e2MQ6J8Ud3WDC5qh4yLD0nc7Zm6lghUVxzhYLJmiRWtMt7OMa31R/ngP4TYlwloyOa+la8zczkjEh7vQS/YpcnWM65neY0RWCpTpUjhDA==
       - name: BASE_RPC_URL
-        value: pGJwa1gg07KwKrU7CBf8S/Grvj7J/yG2y7afUWWBIw7tpxCa5z1kbmFtZVgcSsSNeTDXB0CriIAysqxYSjUfVaTqhIEsY7JDUWVub25jZU9CJV2TiQf6uMZZ5FWVqSVldmFsdWVYS/liHShjKcneMRxSUOQxlnDFjF4IGodM0Mu+KtPvdq6pvTSCVUP28PEatwwgjMJLUoLfTSjP4IPisNG5pSeEUE2uHHofTE9AtfmqoQ==
+        value: pGJwa1ggldp7yWCEolG8hxjSeXT2VW6Uyveds214C3WuneofIR5kbmFtZVgcRCQZb9yyY35/8x0n7xXl93+n1ZBMSXX4inCz9mVub25jZU+Ha6S8iDfheR+u09ptofVldmFsdWVYSynkFW56p68iAqsUKY9NdzQTp81ZSp0pzVThioVr3i7IEY86FmbPVylpCnIWWPxTo60+e0idfnAcX6qHK9IBERM9QwTtvIWXpiNLYw==
       - name: SAPPHIRE_RPC_HEADERS
-        value: pGJwa1ggTfCw2RJllehiszBYdnVgHhYzdLArZ6jFotwbHI33KEdkbmFtZVgk3wkqVqADDDrpgHZS7ZyJjVk2Y/9rbBz1tSYcP2qTOMGGGw27ZW5vbmNlT6aQkUaSovlWYC4JIkXup2V2YWx1ZVhen7FVLLpZZbio6Ng86gjtYOF026nrzPqixOYRsLVIYF4s0BIWUD8IuebXAzeAUqXkZP52pf2Fxeat/6qWG5wzQHJnTWTW6Xauz/U10hAu5cpQw9A1b+he57ong8FZ3w==
+        value: pGJwa1gghmMd93BrZDOSCNb3FwdOPhSa5pZSWy7LnTIeAn3zSjVkbmFtZVgkttDMTy5tmfrjnUKvVM5WXfRriAIcvpod7Wz6Xz7g4lRlKtYrZW5vbmNlT3knH5a0MGMFZocTtsZZHmV2YWx1ZVhee+w+S41s/zF05/pwqyTrsWjyn+cUNpCtsIFeQmj9eOO9N9T9sZDb/AedJEWyXHZ/6CXtC2ZEK6+Xvr0gbHwKr2LV0MKWP4CHLsAoE/EG3r4Pz5llL+TGOGJg4WC6Fw==
       - name: HYPEREVM_RPC_URL
-        value: pGJwa1ggzdZWjWrE3mGvACPR8rLGWx0OVbzp1uycADdP/Q/r+gdkbmFtZVgg1cITzByZVE9uCfEjn7HnaE2VVOiWPO/K7ut04ejR1Ydlbm9uY2VPdFnYwC8oGTtTC+qLChvbZXZhbHVlWFL/rkoUoIQIDe2ieCfoVucuQmyoPjzfKPjDpbKHHDiSK/q8Od10wMmf48oDYYGPPuDHTh+0GojnDkcGO2r4lk2l1ihwx1liQpOiHbP6h8A7urPr
+        value: pGJwa1ggzA2dkPLIdJg1i5Om/jXpE0fIYBhi0uLAkuCY5aV4GT1kbmFtZVggaB8vHqBykBsJ0bMRlBhNhs/9rNN14Fz0Ws4oBrDHsvZlbm9uY2VP7ABjtuBjFS0EAUL/f/tDZXZhbHVlWFcvRdh0qtlP0gsZ15NI85J0CGG1K2iTHIwwN/ZIlnqJb4Aj0qoEshG1aVZuEHXu2zDv9Kvmjc0HRgFOtF/fFjyBG+IHqqOyCYFnJoMUVgU/2xXJhiHbECg=
       - name: COINGECKO_API_KEY
         value: pGJwa1ggentKIXGBryAbqxYycDVyXuNkm1QtSmnETrWAPDiPk21kbmFtZVghiXhkbRZjzBX8oHN5lvOYq+VPS744+TsONC8H9PKmM+eXZW5vbmNlT9ocKbm7ppH+2wdZ7pCxf2V2YWx1ZVgruYSZMxtLo3/Nmn5bndCxLb/2DMtJyOPt0rLh2D3+36gCE1BqFQLy/SLCKA==
       - name: ETHEREUM_RPC_URL
-        value: pGJwa1gg/YeOdMCyX0uuFcVeWd2PAntqg9EqttFh8Y/XIPqD/WdkbmFtZVggJofF85f61B1V4sSzWGzzYgMgPKMiLhtrGRnRSxir17Vlbm9uY2VPaDtGqJIQqSomVXPawfN7ZXZhbHVlWEq3SwaE0xaHU+BwMtpfSaOA/nbwitHMx51qRPAm/Nqqz1C+znrvJ0H/ygf72uwBa2PqVXU/PT0xQobExPAMmwJsePdSQwW8ukMaMg==
+        value: pGJwa1ggLchFoLxvgr5LkClD6k0rzlSl7DyIA4bQOdh5/SIXhmVkbmFtZVggJXaYty5PG2B4QFcbBslBIDlPZ7G4pCGqi1SWmihGScdlbm9uY2VPTkAx3kh0KETbw3DxMbhMZXZhbHVlWE8yOzbVUctRuvePcUOxOJfhOuDeFbqPLsJF8bLoyE20om8cmb26xy+8iBNzpcPV2FTlZSqb7GwKsuTVU1CHjZyDWXTbmEU6GZD5EQy7GnfN
     machines:
       default:
         provider: oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz
         offer: playground_internal_m
         id: 000000000000062d
 tooling:
-  version: 0.24.0
+  version: 0.26.0
